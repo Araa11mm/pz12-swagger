@@ -1,0 +1,229 @@
+basePath: /api/v1
+definitions:
+  core.ErrorResponse:
+    properties:
+      error:
+        example: note_not_found
+        type: string
+    type: object
+  core.Note:
+    properties:
+      content:
+        example: Learning Swagger
+        type: string
+      createdAt:
+        example: "2026-12-13T16:30:00Z"
+        type: string
+      id:
+        example: 1
+        type: integer
+      title:
+        example: First note
+        type: string
+      updatedAt:
+        example: "2026-12-13T16:31:00Z"
+        type: string
+    type: object
+  core.NoteCreate:
+    properties:
+      content:
+        example: Learning Swagger
+        type: string
+      title:
+        description: Title must contain 1 to 200 Unicode characters after trimming.
+        example: First note
+        type: string
+    required:
+    - title
+    type: object
+  core.NoteUpdate:
+    properties:
+      content:
+        example: Updated content
+        type: string
+      title:
+        example: Updated note
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Учебный CRUD для заметок. Источник документации - аннотации Go; хранилище
+    находится в памяти процесса.
+  title: PZ12 Notes API
+  version: "1.0"
+paths:
+  /notes:
+    get:
+      description: Возвращает заметки по возрастанию ID. Пустая коллекция представлена
+        массивом []. Фильтрация и пагинация не предусмотрены.
+      operationId: listNotes
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/core.Note'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+      summary: Список заметок
+      tags:
+      - notes
+    post:
+      consumes:
+      - application/json
+      description: Заголовок после удаления пробелов по краям должен содержать от
+        1 до 200 символов Unicode. Содержимое можно оставить пустым. Неизвестные поля
+        отклоняются; максимальное тело запроса - 1 МиБ.
+      operationId: createNote
+      parameters:
+      - description: Новая заметка
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/core.NoteCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: Адрес созданной заметки
+              type: string
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: Неверный JSON или заголовок
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "415":
+          description: Требуется application/json
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+      summary: Создать заметку
+      tags:
+      - notes
+  /notes/{id}:
+    delete:
+      description: Успешный ответ не содержит тела.
+      operationId: deleteNote
+      parameters:
+      - description: Положительный ID заметки
+        format: int64
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Некорректный ID
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "404":
+          description: Заметка не найдена
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+      summary: Удалить заметку
+      tags:
+      - notes
+    get:
+      operationId: getNote
+      parameters:
+      - description: Положительный ID заметки
+        format: int64
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: Некорректный ID
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "404":
+          description: Заметка не найдена
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+      summary: Получить заметку по ID
+      tags:
+      - notes
+    patch:
+      consumes:
+      - application/json
+      description: Отсутствующие и null-поля сохраняют прежние значения. Нужно хотя
+        бы одно ненулевое поле. Пустой content очищает содержимое; пустой title запрещён.
+        createdAt сохраняется, updatedAt назначается сервером.
+      operationId: updateNote
+      parameters:
+      - description: Положительный ID заметки
+        format: int64
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Изменяемые поля заметки
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/core.NoteUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: Некорректный ID, JSON или поля обновления
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "404":
+          description: Заметка не найдена
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "415":
+          description: Требуется application/json
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/core.ErrorResponse'
+      summary: Частично обновить заметку
+      tags:
+      - notes
+schemes:
+- http
+swagger: "2.0"
